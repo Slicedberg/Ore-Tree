@@ -1,6 +1,6 @@
 let modInfo = {
-	name: "The ??? Tree",
-	author: "nobody",
+	name: "The Timeloop Tree",
+	author: "Slicedberg",
 	pointsName: "points",
 	modFiles: ["layers.js", "tree.js"],
 
@@ -12,8 +12,8 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.0",
-	name: "Literally nothing",
+	num: "InDev",
+	name: "The Beginning",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
@@ -75,4 +75,41 @@ function maxTickLength() {
 // Use this if you need to undo inflation from an older version. If the version is older than the version that fixed the issue,
 // you can cap their current resources with this.
 function fixOldSave(oldVersion){
+}
+
+var tmpCache = {}
+
+function getTemporalityGain() {
+    if (!player.inEra) return new Decimal(0)
+    return new Decimal(-1) // -1 per second
+}
+
+function updateTemporality(diff) {
+    if (!player.inEra) return
+
+    player.temporality = player.temporality.add(getTemporalityGain().mul(diff))
+
+    if (player.temporality.lte(0)) {
+        exitEra()
+    }
+}
+
+function enterEra(era) {
+    player.inEra = era
+    player.temporality = player.temporalityMax
+    player.points = new Decimal(0)
+}
+
+function exitEra() {
+    if (player.inEra == "d") {
+        // Gain Evolution based on Food
+        let gain = player.d.points.div(10).floor()
+        player.l.points = player.l.points.add(gain)
+    }
+
+    player.inEra = null
+    player.temporality = new Decimal(0)
+
+    // Reset era layer
+    player.d.points = new Decimal(0)
 }

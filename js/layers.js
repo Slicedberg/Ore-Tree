@@ -1,28 +1,154 @@
-addLayer("p", {
-    name: "prestige", // This is optional, only used in a few places, If absent it just uses the layer id.
-    symbol: "P", // This appears on the layer's node. Default is the id with the first letter capitalized
-    position: 0, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+addLayer("l", {
+    name: "Loop",
+    symbol: "L",
+    position: 0,
     startData() { return {
         unlocked: true,
-		points: new Decimal(0),
+        points: new Decimal(0),
     }},
-    color: "#4BDC13",
-    requires: new Decimal(10), // Can be a function that takes requirement increases into account
-    resource: "prestige points", // Name of prestige currency
-    baseResource: "points", // Name of resource prestige is based on
-    baseAmount() {return player.points}, // Get the current amount of baseResource
-    type: "normal", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
-    exponent: 0.5, // Prestige currency exponent
-    gainMult() { // Calculate the multiplier for main currency from bonuses
-        mult = new Decimal(1)
+    color: "#eeefff",
+    resource: "Evolution",
+    row: 0,
+    inEra: null,
+    temporality: new Decimal(0),
+    temporalityMax: new Decimal(100),
+    tabFormat: {
+        "The Timeloop": {
+            content: [
+                ["display-text", "Enter different eras, gather resources, and get forced out by time."],
+                ["display-text", "Use Evolution to improve future runs."],
+                "blank",
+                ["bar", "temporality"],
+                "blank",
+                ["clickable", 11],
+            ]
+        },
+        "Eras": {
+            content: [
+                ["bar", "temporality"],
+                "blank",
+                ["display-text", function() {
+                    return player.inEra ? "Currently in: Dawn of Humanity" : "Not in an era"
+                }],
+            ]
+        }
+    },
+
+    clickables: {
+        11: {
+            title: "Enter Dawn of Humanity",
+            canClick() { return !player.inEra },
+            onClick() {
+                enterEra("d")
+            }
+        }
+    },
+
+    bars: {
+        temporality: {
+            direction: RIGHT,
+            width: 300,
+            height: 25,
+            progress() {
+                return player.temporality.div(player.temporalityMax)
+            },
+            display() {
+                return "Temporality: " + format(player.temporality) + " / " + format(player.temporalityMax)
+            },
+            fillStyle() { return {"background-color": "#6aa9ff"} },
+        }
+    },
+
+    layerShown(){return true}
+})
+addLayer("d", {
+    name: "Dawn of Humanity",
+    symbol: "D",
+    position: 1,
+    startData() { return {
+        unlocked: true,
+        points: new Decimal(0),
+    }},
+    color: "#8c6b3b",
+    resource: "Food",
+    row: 0,
+
+    baseAmount() { return player.points },
+
+    gainMult() {
+        let mult = new Decimal(1)
+
+        if (hasUpgrade("d", 11)) mult = mult.times(2)
+        if (hasUpgrade("d", 12)) mult = mult.times(3)
+        if (hasUpgrade("d", 14)) mult = mult.times(1.5)
+
         return mult
     },
-    gainExp() { // Calculate the exponent on main currency from bonuses
-        return new Decimal(1)
+
+    update(diff) {
+        if (player.inEra == "d") {
+            let gain = new Decimal(1)
+
+            if (hasUpgrade("d", 13)) gain = gain.times(2)
+            if (hasUpgrade("d", 14)) gain = gain.times(1.5)
+
+            player.d.points = player.d.points.add(gain.mul(diff))
+        }
     },
-    row: 0, // Row the layer is in on the tree (0 is the first row)
-    hotkeys: [
-        {key: "p", description: "P: Reset for prestige points", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
+
+    upgrades: {
+        11: {
+            title: "Gathering",
+            description: "Double point gain",
+            cost: new Decimal(10),
+        },
+        12: {
+            title: "Efficient Hunting",
+            description: "Triple point gain",
+            cost: new Decimal(50),
+            unlocked() { return hasUpgrade("d", 11) }
+        },
+        13: {
+            title: "Fire",
+            description: "2x Food gain",
+            cost: new Decimal(100),
+            unlocked() { return hasUpgrade("d", 12) }
+        },
+        14: {
+            title: "Cooperation",
+            description: "1.5x point and Food gain",
+            cost: new Decimal(250),
+            unlocked() { return hasUpgrade("d", 13) }
+        },
+        15: {
+            title: "Primitive Tools",
+            description: "Unlock Food buyables",
+            cost: new Decimal(500),
+            unlocked() { return hasUpgrade("d", 14) }
+        },
+    },
+
+    tabFormat: [
+        ["bar", "temporality"],
+        "main-display",
+        "blank",
+        "upgrades"
     ],
+
+    bars: {
+        temporality: {
+            direction: RIGHT,
+            width: 300,
+            height: 25,
+            progress() {
+                return player.temporality.div(player.temporalityMax)
+            },
+            display() {
+                return "Temporality: " + format(player.temporality) + " / " + format(player.temporalityMax)
+            },
+            fillStyle() { return {"background-color": "#6aa9ff"} },
+        }
+    },
+
     layerShown(){return true}
 })
